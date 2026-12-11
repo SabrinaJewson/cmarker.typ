@@ -193,6 +193,13 @@
     em: (attrs, body) => scope.at("emph", default: emph)(body),
     strong: (attrs, body) => scope.at("strong", default: strong)(body),
     s: (attrs, body) => scope.at("strike", default: strike)(body),
+    b: (attrs, body) => scope.at("strong", default: strong)(body),
+    i: (attrs, body) => scope.at("emph", default: emph)(body),
+    u: (attrs, body) => scope.at("underline", default: underline)(body),
+    ins: (attrs, body) => scope.at("underline", default: underline)(body),
+    del: (attrs, body) => scope.at("strike", default: strike)(body),
+    small: (attrs, body) => scope.at("text", default: text)(size: 0.8em, body),
+    q: (attrs, body) => scope.at("quote", default: quote)(block: false, body),
     // Although we stringify the body, <code> cannot be a raw text element because raw text elements
     // - have their content ignored by heading ID generation and
     // - include nested HTML in the string,
