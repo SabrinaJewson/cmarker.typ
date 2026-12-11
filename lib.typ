@@ -227,6 +227,8 @@
     samp: (attrs, body) => scope.at("raw", default: raw)(to-string(body)),
     // Because the nested <code> is stringified too, <pre><code>…</code></pre> is a single raw block.
     pre: (attrs, body) => scope.at("raw", default: raw)(block: true, to-string(body)),
+    // <center> is deprecated HTML, but is still common in READMEs and other existing Markdown.
+    center: (attrs, body) => scope.at("align", default: align)(center, body),
     br: ("void", (attrs) => scope.at("linebreak", default: linebreak)()),
     img: ("void", (attrs) => {
       let args = (:)

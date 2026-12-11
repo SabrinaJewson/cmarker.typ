@@ -249,6 +249,7 @@ The dictionary of HTML elements that cmarker will support.
 	`<pre>`,
 	`<br>`,
 	`<blockquote>`,
+	`<center>` (deprecated HTML),
 	`<figure>`,
 	`<figcaption>`,
 	`<svg>`,
