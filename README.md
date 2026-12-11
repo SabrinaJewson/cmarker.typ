@@ -236,13 +236,51 @@ The dictionary of HTML elements that cmarker will support.
 	`<em>`,
 	`<strong>`,
 	`<s>`,
+	`<b>`,
+	`<i>`,
+	`<u>`,
+	`<ins>`,
+	`<del>`,
+	`<small>`,
+	`<q>`,
 	`<code>`,
+	`<kbd>`,
+	`<samp>`,
+	`<pre>`,
 	`<br>`,
 	`<blockquote>`,
+	`<center>` (deprecated HTML),
 	`<figure>`,
 	`<figcaption>`,
 	`<svg>`,
-	`<img>`.
+	`<img>`,
+	`<address>`,
+	`<article>`,
+	`<aside>`,
+	`<details>`,
+	`<div>`,
+	`<fieldset>`,
+	`<footer>`,
+	`<form>`,
+	`<header>`,
+	`<hgroup>`,
+	`<legend>`,
+	`<main>`,
+	`<nav>`,
+	`<p>`,
+	`<search>`,
+	`<section>`,
+	`<summary>`.
+
+`<p>`, `<div>` and the other elements from `<address>` onwards
+start a new paragraph before and after their contents.
+
+All of these elements except `<tr>`, `<thead>` and `<tfoot>`
+turn an `id` attribute into a Typst label (prefixed by [`label-prefix`](#label-prefix)),
+so that `<p id="x">` can be linked to with `[link](#x)`.
+On `<p>`, `<div>`, `<h1>`–`<h6>` and `<table>`,
+`align="center"` centres the element,
+and on `<th>` and `<td>` it centres the cell.
 
 For example, the following code
 would allow you to write `<circle radius="25">` to render a 25pt circle:

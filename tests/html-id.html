@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body>
+    <p>Inline elements: <strong id="bold">bold</strong>, <em id="em">emphasis</em>, <code id="code">code</code>, <a id="link" href="#bold">a link</a>, <sub id="sub">sub</sub>,<br id="br">and an empty<span style="white-space: pre-wrap">&#x20;</span><em id="empty"></em> one.</p>
+    <p>Block elements:</p>
+    <p id="para">A paragraph.</p>
+    <p id="div">A div.</p>
+    <p id="section">A section.</p>
+    <ul id="list">
+      <li><span id="item">An item</span></li>
+    </ul>
+    <blockquote id="quote">A quote.</blockquote>
+    <pre id="pre"><code>preformatted</code></pre>
+    <hr id="hr">
+    <h3 id="heading">0.1. A heading</h3>
+    <table id="table">
+      <thead>
+        <tr>
+          <th><span id="head-cell">Head</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span id="cell">Cell</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p id="details"><strong>Summary</strong></p>
+    <p>Details</p>
+    <p>Mixed inline content: <strong id="mixed">a <em>b</em> <span style="text-decoration: underline">c</span> d</strong>, then a block with inline children:</p>
+    <p id="mixed-block">a <em>b</em> and <strong>c</strong></p>
+    <p>Links: <a href="#mixed">mixed</a>, <a href="#mixed-block">mixed block</a>, <a href="#bold">bold</a>, <a href="#em">em</a>, <a href="#code">code</a>, <a href="#link">link</a>, <a href="#sub">sub</a>, <a href="#br">br</a>, <a href="#empty">empty</a>, <a href="#para">para</a>, <a href="#div">div</a>, <a href="#section">section</a>, <a href="#list">list</a>, <a href="#item">item</a>, <a href="#quote">quote</a>, <a href="#pre">pre</a>, <a href="#hr">hr</a>, <a href="#heading">heading</a>, <a href="#table">table</a>, <a href="#head-cell">head cell</a>, <a href="#cell">cell</a>, <a href="#details">details</a>, <a href="#details">summary</a>.</p>
+    <p>An empty id is ignored: <strong>bold</strong>.</p>
+  </body>
+</html>
