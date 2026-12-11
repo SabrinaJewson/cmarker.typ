@@ -115,12 +115,14 @@
   // HTML spec, that do not already map to a block-level Typst element. (<h1>–<h6>, <ul>, <ol>,
   // <dl>, <hr>, <table>, <blockquote>, <figure> and <pre> do, <center> does as well, and <li>, <dt>,
   // <dd>, <figcaption> and the table parts are handled by their parents.)
+  // <summary> is block-level as well, but is defined separately as it is also bold.
   // <menu> is left out because it is a list, and <dialog> because it is hidden by default.
   // Like in a browser, they start a new paragraph before and after their body.
   let block-level-tags = (
     "address",
     "article",
     "aside",
+    "details",
     "div",
     "fieldset",
     "footer",
@@ -300,6 +302,7 @@
       scope.at("image", default: image)(bytes(svg), format: "svg")
     }),
 
+    summary: (attrs, body) => block-level(attrs, scope.at("strong", default: strong)(body)),
     ..block-level-tags.map(tag => (tag, block-level)).to-dict(),
 
     ..html,

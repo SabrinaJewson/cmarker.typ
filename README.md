@@ -257,6 +257,7 @@ The dictionary of HTML elements that cmarker will support.
 	`<address>`,
 	`<article>`,
 	`<aside>`,
+	`<details>`,
 	`<div>`,
 	`<fieldset>`,
 	`<footer>`,
@@ -268,7 +269,8 @@ The dictionary of HTML elements that cmarker will support.
 	`<nav>`,
 	`<p>`,
 	`<search>`,
-	`<section>`.
+	`<section>`,
+	`<summary>`.
 
 `<p>`, `<div>` and the other elements from `<address>` onwards
 start a new paragraph before and after their contents.
