@@ -111,6 +111,31 @@
     }
   }
 
+  // The HTML block-level elements, as listed under "flow content" and "sectioning content" of the
+  // HTML spec, that do not already map to a block-level Typst element. (<h1>–<h6>, <ul>, <ol>,
+  // <dl>, <hr>, <table>, <blockquote>, <figure> and <pre> do, <center> does as well, and <li>, <dt>,
+  // <dd>, <figcaption> and the table parts are handled by their parents.)
+  // <menu> is left out because it is a list, and <dialog> because it is hidden by default.
+  // Like in a browser, they start a new paragraph before and after their body.
+  let block-level-tags = (
+    "address",
+    "article",
+    "aside",
+    "div",
+    "fieldset",
+    "footer",
+    "form",
+    "header",
+    "hgroup",
+    "legend",
+    "main",
+    "nav",
+    "p",
+    "search",
+    "section",
+  )
+  let block-level(attrs, body) = [#parbreak()#body#parbreak()]
+
   html = (
     sub: (attrs, body) => scope.at("sub", default: sub)(body),
     sup: (attrs, body) => scope.at("sup", default: super)(body),
@@ -274,6 +299,8 @@
       let svg = "<svg " + attrs + ">" + body + "</svg>"
       scope.at("image", default: image)(bytes(svg), format: "svg")
     }),
+
+    ..block-level-tags.map(tag => (tag, block-level)).to-dict(),
 
     ..html,
   )

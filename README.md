@@ -253,7 +253,25 @@ The dictionary of HTML elements that cmarker will support.
 	`<figure>`,
 	`<figcaption>`,
 	`<svg>`,
-	`<img>`.
+	`<img>`,
+	`<address>`,
+	`<article>`,
+	`<aside>`,
+	`<div>`,
+	`<fieldset>`,
+	`<footer>`,
+	`<form>`,
+	`<header>`,
+	`<hgroup>`,
+	`<legend>`,
+	`<main>`,
+	`<nav>`,
+	`<p>`,
+	`<search>`,
+	`<section>`.
+
+`<p>`, `<div>` and the other elements from `<address>` onwards
+start a new paragraph before and after their contents.
 
 For example, the following code
 would allow you to write `<circle radius="25">` to render a 25pt circle:
