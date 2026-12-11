@@ -68,8 +68,8 @@
   }
 
   let labelify(content, attrs) = {
-    if "id" in attrs {
-      [#content #label(label-prefix + attrs.id)]
+    if attrs.at("id", default: "") != "" {
+      [#content#label(label-prefix + attrs.id)]
     } else {
       content
     }
@@ -90,7 +90,7 @@
         title(body)
       }
     } else {
-      labelify(scope.at("heading", default: heading)(level: level, body), attrs)
+      scope.at("heading", default: heading)(level: level, body)
     }
   }
 
@@ -109,6 +109,53 @@
     } else if it == [ ] {
       " "
     }
+  }
+
+  // <li>, <dt>, <dd>, <figcaption> and the table parts are tagged for their parents to collect,
+  // so they cannot be decorated. Of these, all but <tr>, <thead> and <tfoot> label their body
+  // instead; those three have nothing to carry a label, as Typst tables have no row element.
+  let tagged-tags = (
+    "li",
+    "dt",
+    "dd",
+    "figcaption",
+    "tr",
+    "thead",
+    "tfoot",
+    "th",
+    "td",
+  )
+  // The block-level elements that support the `align` attribute. It is obsolete, but still common;
+  // see HTML 4.01 section 15.1.2 (https://www.w3.org/TR/html401/present/graphics.html), where it applies
+  // to <p>, <div>, <h1>–<h6>, <table> and the table parts, and the "Non-conforming features"
+  // section of the HTML spec (https://html.spec.whatwg.org/#non-conforming-features).
+  // Inline elements never get it, as wrapping them in `align` would force a block.
+  // <hr> and <img> are left out: for <hr> it has no effect on a full-width divider,
+  // and for <img> it is about floating, not centring. <th> and <td> handle it themselves,
+  // and <tr>, <thead> and <tfoot> do not as Typst has no element to align a whole row with.
+  let align-tags = ("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "table")
+  let is-centered(attrs) = lower(attrs.at("align", default: "")) == "center"
+
+  // Gives every default element an `id` (as a label) and `align="center"`.
+  let decorate(tag, value) = {
+    if tag in tagged-tags {
+      return value
+    }
+    let (kind, callback) = if type(value) == function { ("normal", value) } else { value }
+    let finish(attrs, content) = {
+      let content = labelify(content, attrs)
+      if tag in align-tags and is-centered(attrs) {
+        scope.at("align", default: align)(center, content)
+      } else {
+        content
+      }
+    }
+    let decorated = if kind == "void" {
+      attrs => finish(attrs, callback(attrs))
+    } else {
+      (attrs, body) => finish(attrs, callback(attrs, body))
+    }
+    (kind, decorated)
   }
 
   // The HTML block-level elements, as listed under "flow content" and "sectioning content" of the
@@ -138,7 +185,7 @@
   )
   let block-level(attrs, body) = [#parbreak()#body#parbreak()]
 
-  html = (
+  let default-html = (
     sub: (attrs, body) => scope.at("sub", default: sub)(body),
     sup: (attrs, body) => scope.at("sup", default: super)(body),
     mark: (attrs, body) => scope.at("highlight", default: highlight)(body),
@@ -149,7 +196,7 @@
     h5: heading-fn(4),
     h6: heading-fn(5),
 
-    li: (attrs, body) => tag-content(body, "<li>"),
+    li: (attrs, body) => tag-content(labelify(body, attrs), "<li>"),
     ul: (attrs, body) => {
       scope.at("list", default: list)(..untag-children(body, "<li>").map(((_, _, c)) => c))
     },
@@ -157,8 +204,8 @@
       scope.at("enum", default: enum)(..untag-children(body, "<li>").map(((_, _, c)) => c))
     },
 
-    dt: (attrs, body) => tag-content(body, "<dt>"),
-    dd: (attrs, body) => tag-content(body, "<dd>"),
+    dt: (attrs, body) => tag-content(labelify(body, attrs), "<dt>"),
+    dd: (attrs, body) => tag-content(labelify(body, attrs), "<dd>"),
     dl: (attrs, body) => scope.at("terms", default: terms)(..(
       untag-children(body, ("<dt>", "<dd>"))
         .map(((_, _, c)) => c)
@@ -169,8 +216,8 @@
     tr: (attrs, body) => tag-content(body, "<tr>"),
     thead: (attrs, body) => tag-content(body, "<thead>"),
     tfoot: (attrs, body) => tag-content(body, "<tfoot>"),
-    th: (attrs, body) => tag-content(body, "<td>", data: attrs),
-    td: (attrs, body) => tag-content(body, "<td>", data: attrs),
+    th: (attrs, body) => tag-content(labelify(body, attrs), "<td>", data: attrs),
+    td: (attrs, body) => tag-content(labelify(body, attrs), "<td>", data: attrs),
     table: (attrs, body) => {
       let rows = (header: (), body: (), footer: ())
       for (tag, _, child) in untag-children(body, ("<tr>", "<thead>", "<tfoot>")) {
@@ -201,7 +248,8 @@
           row = row.map(((_, attrs, td)) => {
             let rowspan = int(attrs.at("rowspan", default: "1"))
             let colspan = int(attrs.at("colspan", default: "1"))
-            table.cell(rowspan: rowspan, colspan: colspan, y: start-i + i, td)
+            let cell-align = if is-centered(attrs) { center } else { auto }
+            table.cell(rowspan: rowspan, colspan: colspan, align: cell-align, y: start-i + i, td)
           })
           row
         }))
@@ -218,11 +266,11 @@
       scope.at("table", default: table)(columns: columns, ..args)
     },
 
-    figcaption: (attrs, body) => tag-content(body, "<figcaption>"),
+    figcaption: (attrs, body) => tag-content(labelify(body, attrs), "<figcaption>"),
     figure: (attrs, body) => {
       let (tagged: captions, rest) = take-tagged-children(body, "<figcaption>")
       let caption = if captions.len() >= 1 { captions.at(0).at(2) } else { none }
-      labelify(figure(caption: caption, rest), attrs)
+      figure(caption: caption, rest)
     },
 
     hr: ("void", (attrs) => (scope.at("divider", default: divider))()),
@@ -305,8 +353,9 @@
     summary: (attrs, body) => block-level(attrs, scope.at("strong", default: strong)(body)),
     ..block-level-tags.map(tag => (tag, block-level)).to-dict(),
 
-    ..html,
   )
+
+  html = default-html.pairs().map(((tag, value)) => (tag, decorate(tag, value))).to-dict() + html
 
   let flags = 0
   if smart-punctuation {
