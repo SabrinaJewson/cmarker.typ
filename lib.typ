@@ -94,6 +94,23 @@
     }
   }
 
+  // https://github.com/typst/typst/issues/2196#issuecomment-1728135476
+  let to-string(it) = {
+    if type(it) == str {
+      it
+    } else if type(it) != content {
+      str(it)
+    } else if it.has("text") {
+      it.text
+    } else if it.has("children") {
+      it.children.map(to-string).join()
+    } else if it.has("body") {
+      to-string(it.body)
+    } else if it == [ ] {
+      " "
+    }
+  }
+
   html = (
     sub: (attrs, body) => scope.at("sub", default: sub)(body),
     sup: (attrs, body) => scope.at("sup", default: super)(body),
@@ -204,25 +221,12 @@
     // - have their content ignored by heading ID generation and
     // - include nested HTML in the string,
     // both of which are undesirable for <code>.
-    code: (attrs, body) => {
-      // https://github.com/typst/typst/issues/2196#issuecomment-1728135476
-      let to-string(it) = {
-        if type(it) == str {
-          it
-        } else if type(it) != content {
-          str(it)
-        } else if it.has("text") {
-          it.text
-        } else if it.has("children") {
-          it.children.map(to-string).join()
-        } else if it.has("body") {
-          to-string(it.body)
-        } else if it == [ ] {
-          " "
-        }
-      }
-      scope.at("raw", default: raw)(to-string(body))
-    },
+    // The same applies to <kbd>, <samp> and <pre>.
+    code: (attrs, body) => scope.at("raw", default: raw)(to-string(body)),
+    kbd: (attrs, body) => scope.at("raw", default: raw)(to-string(body)),
+    samp: (attrs, body) => scope.at("raw", default: raw)(to-string(body)),
+    // Because the nested <code> is stringified too, <pre><code>…</code></pre> is a single raw block.
+    pre: (attrs, body) => scope.at("raw", default: raw)(block: true, to-string(body)),
     br: ("void", (attrs) => scope.at("linebreak", default: linebreak)()),
     img: ("void", (attrs) => {
       let args = (:)
