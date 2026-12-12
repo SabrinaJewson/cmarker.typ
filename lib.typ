@@ -357,8 +357,10 @@
       0xFE
     } else if kind == "normal" {
       0xFF
+    } else if kind == "normal-as-string" {
+      0xFB
     } else {
-      assert(false, message: "invalid HTML tag kind for <" + tag-name + "> (expected void, raw-text, escapable-raw-text or normal)")
+      assert(false, message: "invalid HTML tag kind for <" + tag-name + "> (expected void, raw-text, escapable-raw-text, normal or normal-as-string)")
     })
   }
 

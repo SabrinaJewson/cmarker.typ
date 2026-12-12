@@ -33,6 +33,9 @@ pub enum HtmlTagKind {
     RawText,
     EscapableRawText,
     Normal,
+    /// Like `Normal`, but whitespace in the body (newlines, runs of spaces, tabs)
+    /// is kept, so that stringifying the body gives back the original text.
+    NormalAsString,
 }
 
 #[derive(Clone, Copy)]
@@ -451,6 +454,17 @@ pub fn run<H: HtmlTags>(markdown: &str, options: Options<'_, H>) -> Result<Vec<u
                 result.extend_from_slice(b"\");");
             }
 
+            // An inline `<pre>` (one that does not start a line) can have breaks in its body.
+            E::SoftBreak | E::HardBreak
+                if open_tags.iter().flatten().any(|t| {
+                    matches!(
+                        options.html_tags.get(t.0),
+                        Some((_, HtmlTagKind::NormalAsString))
+                    )
+                }) =>
+            {
+                result.extend_from_slice(b"#(\"\n\");")
+            }
             E::SoftBreak => result.push(b' '),
             E::HardBreak => result.extend_from_slice(b"\\ "),
 
@@ -659,10 +673,48 @@ struct HtmlContext<'a, 'input, T: HtmlTags> {
     raw_typst: bool,
 }
 
+/// Whether we are inside an open `HtmlTagKind::NormalAsString` element.
+fn in_string_tag(cx: &HtmlContext<'_, '_, impl HtmlTags>) -> bool {
+    cx.open_tags
+        .iter()
+        .any(|t| matches!(cx.tags.get(t.0), Some((_, HtmlTagKind::NormalAsString))))
+}
+
+/// Like `escape_text`, but newlines, tabs and runs of spaces are kept
+/// (Typst markup would otherwise collapse them into a single space).
+fn escape_text_preserving_whitespace(text: &[u8], result: &mut Vec<u8>) {
+    let mut rest = text;
+    while !rest.is_empty() {
+        let newline_or_tab = rest.iter().position(|b| matches!(b, b'\n' | b'\t'));
+        let double_space = rest.windows(2).position(|w| w == b"  ");
+        let plain_len = match (newline_or_tab, double_space) {
+            (Some(a), Some(b)) => a.min(b),
+            (a, b) => a.or(b).unwrap_or(rest.len()),
+        };
+        let (plain, after) = rest.split_at(plain_len);
+        escape_text(plain, result);
+        let ws_len = after
+            .iter()
+            .take_while(|b| matches!(b, b'\n' | b'\t' | b' '))
+            .count();
+        let (ws, after) = after.split_at(ws_len);
+        if !ws.is_empty() {
+            result.extend_from_slice(b"#(\"");
+            escape_string(ws, result);
+            result.extend_from_slice(b"\");");
+        }
+        rest = after;
+    }
+}
+
 fn parse_html(cx: &mut HtmlContext<'_, '_, impl HtmlTags>) {
     while let Some(i) = memchr2(b'<', b'&', cx.html) {
         let (before, after) = cx.html.split_at(i);
-        escape_text(before, cx.result);
+        if in_string_tag(cx) {
+            escape_text_preserving_whitespace(before, cx.result);
+        } else {
+            escape_text(before, cx.result);
+        }
         cx.html = &after[1..];
         match after[0] {
             b'<' if html_open_tag(cx).is_some() => {}
@@ -680,7 +732,11 @@ fn parse_html(cx: &mut HtmlContext<'_, '_, impl HtmlTags>) {
             _ => unreachable!(),
         }
     }
-    escape_text(cx.html, cx.result);
+    if in_string_tag(cx) {
+        escape_text_preserving_whitespace(cx.html, cx.result);
+    } else {
+        escape_text(cx.html, cx.result);
+    }
 }
 
 fn html_open_tag(cx: &mut HtmlContext<'_, '_, impl HtmlTags>) -> Option<()> {
@@ -776,6 +832,16 @@ fn html_open_tag(cx: &mut HtmlContext<'_, '_, impl HtmlTags>) -> Option<()> {
             HtmlTagKind::Normal => {
                 cx.open_tags.push(CaseInsensitive(tag_name));
                 cx.result.extend_from_slice(b")[");
+            }
+            HtmlTagKind::NormalAsString => {
+                cx.open_tags.push(CaseInsensitive(tag_name));
+                cx.result.extend_from_slice(b")[");
+                // Like in HTML, a newline directly after the start tag is ignored.
+                cx.html = cx
+                    .html
+                    .strip_prefix(b"\r\n")
+                    .or_else(|| cx.html.strip_prefix(b"\n"))
+                    .unwrap_or(cx.html);
             }
             HtmlTagKind::RawText | HtmlTagKind::EscapableRawText => {
                 cx.result.extend_from_slice(b",\"");
@@ -1807,6 +1873,27 @@ mod tests {
         render_with(s, options)
     }
     #[track_caller]
+    #[test]
+    fn html_normal_as_string() {
+        // Newlines, tabs and runs of spaces are kept; single spaces are left alone.
+        assert_eq!(
+            with_html("<pre>a\n  b\tc d</pre>"),
+            "#(html.pre)((:))[a#(\"\n\");#(\"  \");b#(\"\t\");c d];"
+        );
+        // A newline directly after the start tag is dropped.
+        assert_eq!(
+            with_html("<pre>\na\n</pre>"),
+            "#(html.pre)((:))[a#(\"\n\");];"
+        );
+        // Nested tags are still parsed.
+        assert_eq!(
+            with_html("<pre>a\n<b>b\n</b></pre>"),
+            "#(html.pre)((:))[a#(\"\n\");#(html.b)((:))[b#(\"\n\");];];"
+        );
+        // Other tags collapse whitespace as before.
+        assert_eq!(with_html("<b>a\n  b</b>"), "#(html.b)((:))[a b];");
+    }
+
     fn with_task_lists(s: &str) -> String {
         let mut options = default_options();
         options.flags = Flags::TASK_LISTS;
@@ -1819,6 +1906,7 @@ mod tests {
                 ("b", HtmlTagKind::Normal),
                 ("em", HtmlTagKind::Normal),
                 ("br", HtmlTagKind::Void),
+                ("pre", HtmlTagKind::NormalAsString),
                 ("script", HtmlTagKind::RawText),
                 ("title", HtmlTagKind::EscapableRawText),
             ]
