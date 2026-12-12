@@ -76,6 +76,23 @@
   }
 
   assert(type(label-prefix) == str, message: "label-prefix must be a string")
+  // https://github.com/typst/typst/issues/2196#issuecomment-1728135476
+  let to-string(it) = {
+    if type(it) == str {
+      it
+    } else if type(it) != content {
+      str(it)
+    } else if it.has("text") {
+      it.text
+    } else if it.has("children") {
+      it.children.map(to-string).join()
+    } else if it.has("body") {
+      to-string(it.body)
+    } else if it == [ ] {
+      " "
+    }
+  }
+
   let label-use-prefix = if prefix-label-uses { label-prefix } else { "" }
 
   let heading-fn(level) = (attrs, body) => {
@@ -197,25 +214,11 @@
     // - have their content ignored by heading ID generation and
     // - include nested HTML in the string,
     // both of which are undesirable for <code>.
-    code: (attrs, body) => {
-      // https://github.com/typst/typst/issues/2196#issuecomment-1728135476
-      let to-string(it) = {
-        if type(it) == str {
-          it
-        } else if type(it) != content {
-          str(it)
-        } else if it.has("text") {
-          it.text
-        } else if it.has("children") {
-          it.children.map(to-string).join()
-        } else if it.has("body") {
-          to-string(it.body)
-        } else if it == [ ] {
-          " "
-        }
-      }
-      scope.at("raw", default: raw)(to-string(body))
-    },
+    code: (attrs, body) => scope.at("raw", default: raw)(to-string(body)),
+    // <pre> is a "normal-as-string" element: its body is parsed like a normal element
+    // (so a nested <code> or <b> still works), but whitespace in it is kept,
+    // so stringifying it gives back the preformatted text.
+    pre: ("normal-as-string", (attrs, body) => scope.at("raw", default: raw)(block: true, to-string(body))),
     br: ("void", (attrs) => scope.at("linebreak", default: linebreak)()),
     img: ("void", (attrs) => {
       let args = (:)
@@ -357,8 +360,10 @@
       0xFE
     } else if kind == "normal" {
       0xFF
+    } else if kind == "normal-as-string" {
+      0xFB
     } else {
-      assert(false, message: "invalid HTML tag kind for <" + tag-name + "> (expected void, raw-text, escapable-raw-text or normal)")
+      assert(false, message: "invalid HTML tag kind for <" + tag-name + "> (expected void, raw-text, escapable-raw-text, normal or normal-as-string)")
     })
   }
 

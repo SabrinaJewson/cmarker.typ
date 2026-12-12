@@ -20,7 +20,7 @@ fn render(markdown: &[u8], options: &[u8]) -> Result<Vec<u8>, String> {
         panic!()
     };
     let mut parts = rest
-        .split_inclusive(|&n| n >= 0xFC)
+        .split_inclusive(|&n| n >= 0xFB)
         .map(|s| s.split_last().unwrap());
     let (_, label_prefix) = parts.next().unwrap();
     let (_, label_use_prefix) = parts.next().unwrap();
@@ -33,6 +33,7 @@ fn render(markdown: &[u8], options: &[u8]) -> Result<Vec<u8>, String> {
     let mut html_tags: cmarker_typst::HtmlTagMap<'_> = HashMap::new();
     for (kind, tag) in parts {
         let kind = match kind {
+            0xFB => cmarker_typst::HtmlTagKind::NormalAsString,
             0xFC => cmarker_typst::HtmlTagKind::Void,
             0xFD => cmarker_typst::HtmlTagKind::RawText,
             0xFE => cmarker_typst::HtmlTagKind::EscapableRawText,

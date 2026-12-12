@@ -209,6 +209,11 @@ The dictionary of HTML elements that cmarker will support.
 	- `("escapable-raw-text", (attrs, body) => [/* … */])`:
 		Defines an escapable raw text element (e.g. `<textarea>`),
 		where `body` is a string.
+	- `("normal-as-string", (attrs, body) => [/* … */])`:
+		Defines a normal element (e.g. `<pre>`) whose whitespace is kept:
+		nested HTML is still parsed as usual,
+		but newlines, tabs and runs of spaces in `body` are not collapsed,
+		so converting `body` to a string gives back the preformatted text.
 	- `(attrs, body) => [/* … */]`: Shorthand for
 		`("normal", (attrs, body) => [/* … */])`.
 - Default value: `(:)`.
